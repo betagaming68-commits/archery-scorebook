@@ -1,1 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Archery Score Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Archery">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d2a22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eee6; --surface:#f7f9f5; --ink:#1d2a22; --muted:#5b6a60; --line:#c9d3c8;
+  --red:#b8322a; --gold:#c79a1c; --blue:#2a6694;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111a15; --surface:#1a261f; --ink:#e8efe6; --muted:#97a89b; --line:#2c3b32;
+    --red:#e2584e; --gold:#e3b73f; --blue:#5aa0d3; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111a15; --surface:#1a261f; --ink:#e8efe6; --muted:#97a89b; --line:#2c3b32;
+  --red:#e2584e; --gold:#e3b73f; --blue:#5aa0d3; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.45}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:2rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 16px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.filters label{flex:0 1 200px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat:nth-child(1){border-top:5px solid var(--red)}
+.stat:nth-child(2){border-top:5px solid var(--gold)}
+.stat:nth-child(3){border-top:5px solid var(--blue)}
+.stat h2{font-size:.9rem;font-weight:600;color:var(--muted);margin:0 0 6px}
+.big{font-size:2.2rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.small{font-size:.85rem;color:var(--muted);margin-top:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:24px}
+.card h2{margin:0 0 12px;font-size:1.1rem}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted);flex:1 1 140px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:8px;padding:10px 18px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.add{background:var(--red);color:#fff}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.del{background:transparent;color:var(--muted);padding:6px 10px;border:1px solid var(--line)}
+.del:hover{color:var(--red);border-color:var(--red)}
+.err{color:var(--red);font-size:.9rem;min-height:1.2em;margin:8px 0 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;font-weight:600}
+.chip button{padding:2px 9px;border-radius:999px;background:transparent;color:var(--muted);font-size:1.1rem;line-height:1.2}
+.chip button:hover{color:var(--red)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;overflow-y:auto;padding:max(16px,env(safe-area-inset-top,0px)) 12px max(16px,env(safe-area-inset-bottom,0px))}
+.overlay[hidden]{display:none}
+.sheet{max-width:640px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.sheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet h2{margin:0;font-size:1.3rem}
+.who{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.who label{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--ink);font-size:.95rem}
+.who input{width:auto;padding:0}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
+.tabs button{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px 14px}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pad{display:grid;grid-template-columns:repeat(var(--cols,7),1fr);gap:8px;margin:14px 0}
+.pad button{padding:0;font-size:1.15rem;font-weight:800;border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center}
+.g{background:var(--gold);color:#1d2a22}
+.r{background:var(--red);color:#fff}
+.b{background:var(--blue);color:#fff}
+.m{background:var(--line);color:var(--ink)}
+.ends{display:grid;gap:4px;margin-bottom:12px}
+.end{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid transparent}
+.end.cur{border-color:var(--blue);background:var(--bg)}
+.end .lbl{width:52px;font-size:.85rem;color:var(--muted)}
+.end .tot{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;min-width:40px;text-align:right}
+.slot{width:34px;height:34px;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.95rem}
+.slot.f{border:0}
+button.slot{padding:0;cursor:pointer;font-family:inherit}
+.slot.sel{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--ink)}
+.summary{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.summary .run{font-size:1.6rem;font-weight:800}
+details summary{cursor:pointer;font-weight:600}
+details .row{margin-top:12px;align-items:flex-end}
+.list{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:540px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);padding:12px 0}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--bg)}
+@media (max-width:520px){.stats{grid-template-columns:1fr}.big{font-size:2rem}}
+#cf{z-index:30;display:flex;align-items:center;justify-content:center}
+#cf[hidden]{display:none}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:calc(100% - 32px)}
+.dlg h2{margin:0 0 8px;font-size:1.2rem}
+.dlg p{margin:0 0 16px;color:var(--muted)}
+.dlg .row{justify-content:flex-end}
+@media (max-width:600px){
+  .overlay{padding:0}
+  .sheet{min-height:100dvh;border:0;border-radius:0;padding:0 14px 14px;display:flex;flex-direction:column}
+  .sheet>header{position:sticky;top:0;z-index:3;background:var(--surface);margin:0 -14px 10px;padding:max(10px,env(safe-area-inset-top,0px)) 14px 10px;border-bottom:1px solid var(--line)}
+  .sheet h2{font-size:1.15rem}
+  input,select{font-size:16px}
+  #start{width:100%}
+  #play{flex:1;display:flex;flex-direction:column}
+  #play[hidden]{display:none}
+  #play>*{flex:none}
+  #play>div:first-child{order:0}
+  #tabs{order:1;flex-wrap:nowrap;overflow-x:auto;margin:0 0 8px;padding-bottom:4px}
+  #tabs button{white-space:nowrap;padding:8px 12px;flex:none}
+  #play .summary,#ev .summary{order:2;margin-bottom:8px}
+  .summary .run{font-size:1.4rem}
+  .summary button{padding:8px 12px}
+  #ends,#evends{order:3}
+  #play>div:last-of-type{order:4}
+  #play .err{order:5}
+  .end{gap:5px;padding:4px 6px}
+  .end .lbl{width:42px;font-size:.78rem}
+  .end .tot{min-width:30px}
+  .slot{width:30px;height:30px;font-size:.85rem}
+  #ev .sheet>*{order:0}
+  #ev .sheet>.summary{order:2}
+  #evends{order:3}
+  #ev .sheet>.row{order:4}
+  #play .pad,#evpad{position:sticky;bottom:0;z-index:2;background:var(--surface);margin:auto -14px 0;padding:10px 14px max(10px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);gap:6px}
+  #play .pad{order:6}
+  #evpad{order:5}
+  #ev .pad{margin-top:auto}
+  #play .pad button,#evpad button{aspect-ratio:auto;height:42px;border-radius:21px}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Archery scorebook</h1>
+  <p class="sub">Score rounds for one archer or a whole group, and track everyone’s averages.</p>
+  <div class="top"><button class="add" id="open" type="button">New scoring card</button></div>
 
+  <div class="filters">
+    <label>Archer<select id="fa"></select></label>
+    <label>Round<select id="fr"><option value="all">All rounds</option><option value="nfaa">NFAA 300</option><option value="vegas">Vegas 300</option><option value="manual">Typed totals</option></select></label>
+  </div>
+  <section class="stats" aria-label="Averages">
+    <div class="stat"><h2>This week</h2><div class="big" id="w-avg">–</div><div class="small" id="w-sub">No sessions</div></div>
+    <div class="stat"><h2>This month</h2><div class="big" id="m-avg">–</div><div class="small" id="m-sub">No sessions</div></div>
+    <div class="stat"><h2>This year</h2><div class="big" id="y-avg">–</div><div class="small" id="y-sub">No sessions</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Archers</h2>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <label>Add an archer<input type="text" id="aname" maxlength="30" placeholder="Name"></label>
+      <button class="add" id="aadd" type="button" style="align-self:flex-end">Add archer</button>
+    </div>
+    <p class="err" id="aerr" role="alert"></p>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Type in a total instead</summary>
+      <div class="row">
+        <label>Archer<select id="marcher"></select></label>
+        <label>Date<input type="date" id="mdate"></label>
+        <label>Total score<input type="number" id="mscore" min="0" inputmode="numeric" placeholder="e.g. 312"></label>
+        <label>Arrows shot<input type="number" id="marrows" min="1" inputmode="numeric" value="36"></label>
+        <button class="add" id="madd" type="button">Save session</button>
+      </div>
+      <p class="err" id="merr" role="alert"></p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<div class="overlay" id="ov" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ovt">
+    <header><h2 id="ovt">Scoring card</h2><button class="ghost" id="close" type="button">Close</button></header>
+    <div id="setup">
+      <div class="row">
+        <label>Target<select id="round"><option value="nfaa">NFAA 300 (12 ends of 5)</option><option value="vegas">Vegas 300 (10 ends of 3)</option></select></label>
+        <label>Date<input type="date" id="date"></label>
+        <label>Number of archers<select id="count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+      </div>
+      <div class="names" id="names"></div>
+      <datalist id="alist"></datalist>
+      <p class="err" id="uerr" role="alert"></p>
+      <button class="add" id="start" type="button">Start scoring</button>
+    </div>
+    <div id="play" hidden>
+    <div class="row" style="justify-content:space-between;align-items:center"><div class="small" id="info"></div><button class="ghost" id="startover" type="button">End without saving</button></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="pad" id="pad" role="group" aria-label="Arrow value"></div>
+    <div class="ends" id="ends"></div>
+    <div class="summary">
+      <div><span class="run" id="run">0</span> <span class="small" id="runsub"></span></div>
+      <div class="row">
+        <button class="ghost" id="rmv" type="button">Remove arrow</button>
+        <button class="ghost" id="reset" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:space-between;align-items:center">
+      <span class="small" id="savehint"></span>
+      <button class="add" id="save" type="button">Save round</button>
+    </div>
+    <p class="err" id="serr" role="alert"></p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="cf" hidden>
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="cft" aria-describedby="cftext">
+    <h2 id="cft">End scoring without saving?</h2>
+    <p id="cftext"></p>
+    <div class="row">
+      <button class="ghost" id="cfkeep" type="button">Keep scoring</button>
+      <button class="add" id="cfend" type="button">End without saving</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="ev" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="evt">
+    <header><h2 id="evt">Edit round</h2><button class="ghost" id="evclose" type="button">Cancel</button></header>
+    <div class="small" id="evinfo"></div>
+    <div class="pad" id="evpad" role="group" aria-label="Arrow value"></div>
+    <div class="ends" id="evends"></div>
+    <div class="summary">
+      <div><span class="run" id="evrun">0</span> <span class="small" id="evsub"></span></div>
+      <button class="ghost" id="evrmv" type="button">Remove arrow</button>
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:space-between;align-items:center">
+      <span class="small" id="evhint"></span>
+      <button class="add" id="evsave" type="button">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY="archery-sessions-v1", AKEY="archery-archers-v1", sessions=[], archers=[];
+  try{ var raw=localStorage.getItem(KEY); if(raw) sessions=JSON.parse(raw)||[]; }catch(e){ sessions=[]; }
+  try{ var ra=localStorage.getItem(AKEY); if(ra) archers=JSON.parse(ra)||[]; }catch(e){ archers=[]; }
+  if(!archers.length) archers=[{id:"a0",name:"Me"}];
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(sessions)); }catch(e){} }
+  function saveA(){ try{ localStorage.setItem(AKEY,JSON.stringify(archers)); }catch(e){} }
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function iso(d){var m=d.getMonth()+1,day=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(day<10?"0":"")+day}
+  function parse(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+  function aname(id){for(var i=0;i<archers.length;i++) if(archers[i].id===id) return archers[i].name; return null}
+  function sname(r){return aname(r.archerId||"a0")||r.archer||"Me"}
+  $("date").value=iso(new Date()); $("mdate").value=iso(new Date());
+
+  var ROUNDS={
+    nfaa:{name:"NFAA 300",per:5,ends:12,max:5,vals:["X","5","4","3","2","1","M"],cols:["g","g","r","r","b","b","m"]},
+    vegas:{name:"Vegas 300",per:3,ends:10,max:10,vals:["X","10","9","8","7","6","5","4","3","2","1","M"],cols:["g","g","g","r","r","b","b","m","m","m","m","m"]}
+  };
+  function cfg(){return ROUNDS[$("round").value]}
+  function pts(t,c){return t==="X"?c.max:t==="M"?0:+t}
+  function cls(i,c){return c.cols[i]||"m"}
+
+  /* ---------- archers ---------- */
+  var pendingDel=null;
+  function renderArchers(){
+    var h="";
+    archers.forEach(function(a){
+      h+='<span class="chip">'+esc(a.name)+'<button type="button" data-id="'+a.id+'" aria-label="Remove '+esc(a.name)+'">'+(pendingDel===a.id?'Remove?':'×')+'</button></span>';
+    });
+    $("chips").innerHTML=h;
+    $("alist").innerHTML=archers.map(function(a){return '<option value="'+esc(a.name)+'">'}).join("");
+    var opts=archers.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>'}).join("");
+    var cur=$("fa").value||"all";
+    $("fa").innerHTML='<option value="all">All archers</option>'+opts;
+    $("fa").value=aname(cur)!==null||cur==="all"?cur:"all";
+    var mc=$("marcher").value; $("marcher").innerHTML=opts; if(aname(mc)!==null) $("marcher").value=mc;
+  }
+  $("aadd").addEventListener("click",function(){
+    var n=$("aname").value.trim();
+    if(!n){$("aerr").textContent="Enter a name.";return}
+    if(archers.some(function(a){return a.name.toLowerCase()===n.toLowerCase()})){$("aerr").textContent="That archer already exists.";return}
+    $("aerr").textContent="";
+    archers.push({id:"a"+Date.now(),name:n}); $("aname").value=""; saveA(); renderArchers(); render();
+  });
+  $("aname").addEventListener("keydown",function(e){if(e.key==="Enter")$("aadd").click()});
+  $("chips").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    var id=b.getAttribute("data-id");
+    if(archers.length<2){$("aerr").textContent="Keep at least one archer.";return}
+    if(pendingDel!==id){pendingDel=id;renderArchers();setTimeout(function(){if(pendingDel===id){pendingDel=null;renderArchers()}},3000);return}
+    pendingDel=null; $("aerr").textContent="";
+    sessions.forEach(function(r){if((r.archerId||"a0")===id&&!r.archer) r.archer=aname(id)});
+    archers=archers.filter(function(a){return a.id!==id}); delete arrowsBy[id];
+    sel=sel.filter(function(x){return x!==id}); saveA(); save(); renderArchers(); render();
+  });
+
+  /* ---------- scoring card ---------- */
+  var arrowsBy={}, sel=[], curA=null, selIdx=-1, saved={};
+  function arr(id){return arrowsBy[id]||(arrowsBy[id]=[])}
+  function total(){var c=cfg();return c.per*c.ends}
+  function anyArrows(){return sel.some(function(id){return arr(id).length})}
+  function renderWho(){
+    $("info").textContent=cfg().name+" · "+parse($("date").value||iso(new Date())).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
+  }
+  function idx(id){for(var i=0;i<archers.length;i++) if(archers[i].id===id) return i; return 99}
+  function renderTabs(){
+    var t=total(), h="";
+    sel.forEach(function(id){
+      var n=arr(id).length;
+      h+='<button type="button" data-id="'+id+'" class="'+(id===curA?'on':'')+'"'+(saved[id]?' disabled':'')+'>'+esc(aname(id))+' '+(saved[id]?'Saved ✓':n===t?'✓':n+'/'+t)+'</button>';
+    });
+    $("tabs").innerHTML=h;
+  }
+  $("tabs").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return; curA=b.getAttribute("data-id"); selIdx=-1; renderCard();
+  });
+  function buildPad(){
+    var c=cfg(), h="";
+    c.vals.forEach(function(v,i){h+='<button type="button" class="'+cls(i,c)+'" data-v="'+v+'" aria-label="'+(v==="X"?"X, inner ring":v==="M"?"Miss":v+" points")+'">'+v+'</button>'});
+    $("pad").innerHTML=h;
+    $("pad").style.setProperty("--cols",c.vals.length>7?6:7);
+  }
+  function renderCard(){
+    renderWho(); renderTabs();
+    var c=cfg(), t=total();
+    if(!curA){
+      $("ends").innerHTML='<div class="empty">Pick at least one archer to start scoring.</div>';
+      $("run").textContent="0"; $("runsub").textContent="";
+      Array.prototype.forEach.call($("pad").children,function(b){b.disabled=true});
+      $("reset").disabled=true; $("save").disabled=true; $("savehint").textContent="";
+      return;
+    }
+    var a=arr(curA), run=0, xs=0, h="";
+    if(selIdx>=a.length) selIdx=-1;
+    var cur=Math.min(Math.floor(a.length/c.per),c.ends-1);
+    for(var e=0;e<c.ends;e++){
+      var et=0, slots="";
+      for(var k=0;k<c.per;k++){
+        var tk=a[e*c.per+k];
+        if(tk===undefined){slots+='<span class="slot"></span>';}
+        else{var i=c.vals.indexOf(tk);et+=pts(tk,c);if(tk==="X")xs++;slots+='<button type="button" class="slot f '+cls(i,c)+(selIdx===e*c.per+k?' sel':'')+'" data-i="'+(e*c.per+k)+'" aria-label="End '+(e+1)+', arrow '+(k+1)+': '+tk+'. Tap to change or remove">'+tk+'</button>';}
+      }
+      run+=et;
+      h+='<div class="end'+(e===cur&&a.length<t?' cur':'')+'"><span class="lbl">End '+(e+1)+'</span>'+slots+'<span class="tot">'+et+'</span></div>';
+    }
+    $("ends").innerHTML=h;
+    $("run").textContent=run;
+    $("runsub").textContent=aname(curA)+" · of "+(t*c.max)+" · "+xs+" X · "+a.length+"/"+t+" arrows";
+    var full=a.length>=t&&selIdx<0;
+    Array.prototype.forEach.call($("pad").children,function(b){b.disabled=full});
+    $("reset").disabled=!a.length; $("rmv").disabled=selIdx<0;
+    var left=sel.filter(function(id){return !saved[id]}).length;
+    $("save").disabled=a.length!==t;
+    $("save").textContent="Save "+aname(curA)+"’s round";
+    $("savehint").textContent=selIdx>=0?"Arrow "+(selIdx+1)+" selected: tap a value to change it, or remove it":(a.length===t?"Ready to save "+aname(curA)+"’s round":(t-a.length)+" arrows to go")+(sel.length>1?" · "+left+" of "+sel.length+" archers left to save":"");
+  }
+  $("runsub").textContent="";
+  $("pad").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b||!curA) return;
+    var a=arr(curA); if(a.length>=total()&&selIdx<0) return;
+    if(selIdx>=0&&selIdx<a.length){a[selIdx]=b.getAttribute("data-v");selIdx=-1;}
+    else a.push(b.getAttribute("data-v"));
+    $("serr").textContent=""; renderCard();
+  });
+  $("ends").addEventListener("click",function(e){
+    var b=e.target.closest("button.slot"); if(!b) return;
+    var i=+b.getAttribute("data-i"); selIdx=selIdx===i?-1:i; renderCard();
+  });
+  $("rmv").addEventListener("click",function(){
+    if(!curA||selIdx<0) return;
+    arr(curA).splice(selIdx,1); selIdx=-1; renderCard();
+  });
+  var pendingClear=false;
+  $("reset").addEventListener("click",function(){
+    if(!curA) return;
+    if(!pendingClear){pendingClear=true;$("reset").textContent="Tap again to clear";setTimeout(function(){pendingClear=false;$("reset").textContent="Clear"},3000);return}
+    pendingClear=false;$("reset").textContent="Clear"; arrowsBy[curA]=[]; selIdx=-1; renderCard();
+  });
+  var active=false;
+  function renderNames(){
+    var n=+$("count").value, h="", prev=[];
+    Array.prototype.forEach.call($("names").querySelectorAll("input"),function(i){prev.push(i.value)});
+    for(var i=0;i<n;i++){
+      var v=prev[i]!==undefined?prev[i]:(archers[i]?archers[i].name:"");
+      h+='<label>Archer '+(i+1)+'<input type="text" maxlength="30" list="alist" value="'+esc(v)+'" placeholder="Name"></label>';
+    }
+    $("names").innerHTML=h;
+  }
+  function showSetup(){ $("setup").hidden=false; $("play").hidden=true; $("ovt").textContent="New scoring card"; $("uerr").textContent=""; renderNames(); }
+  function showPlay(){ $("setup").hidden=true; $("play").hidden=false; $("ovt").textContent="Scoring card"; buildPad(); renderCard(); }
+  $("count").addEventListener("change",renderNames);
+  $("open").addEventListener("click",function(){
+    if(active) showPlay(); else showSetup();
+    $("ov").hidden=false;
+  });
+  $("start").addEventListener("click",function(){
+    var inputs=$("names").querySelectorAll("input"), names=[], i;
+    if(!$("date").value){$("uerr").textContent="Pick a date.";return}
+    for(i=0;i<inputs.length;i++){
+      var v=inputs[i].value.trim();
+      if(!v){$("uerr").textContent="Enter a name for archer "+(i+1)+".";return}
+      if(names.some(function(x){return x.toLowerCase()===v.toLowerCase()})){$("uerr").textContent="Each archer needs a different name.";return}
+      names.push(v);
+    }
+    sel=[]; arrowsBy={}; saved={};
+    names.forEach(function(nm){
+      var a=archers.filter(function(x){return x.name.toLowerCase()===nm.toLowerCase()})[0];
+      if(!a){a={id:"a"+Date.now()+sel.length,name:nm};archers.push(a)}
+      sel.push(a.id);
+    });
+    saveA(); renderArchers(); render(); curA=sel[0]; active=true; $("open").textContent="Resume scoring card"; showPlay();
+  });
+  $("startover").addEventListener("click",function(){
+    var n=sel.filter(function(id){return !saved[id]&&arr(id).length}).length;
+    $("cftext").textContent=n?"The arrows you’ve scored for "+n+(n===1?" archer":" archers")+" haven’t been saved and will be lost.":"Nothing has been scored yet. This will close the scoring card.";
+    $("cf").hidden=false; $("cfkeep").focus();
+  });
+  $("cfkeep").addEventListener("click",function(){$("cf").hidden=true});
+  $("cfend").addEventListener("click",function(){
+    $("cf").hidden=true; active=false; sel=[]; curA=null; arrowsBy={}; saved={}; selIdx=-1;
+    $("open").textContent="New scoring card"; closeCard();
+  });
+  function closeCard(){$("ov").hidden=true; $("open").focus()}
+  $("close").addEventListener("click",closeCard);
+  document.addEventListener("keydown",function(e){if(e.key!=="Escape") return; if(!$("cf").hidden){$("cf").hidden=true;return} if(!$("ov").hidden) closeCard()});
+
+  $("save").addEventListener("click",function(){
+    var date=$("date").value; if(!date){$("serr").textContent="Pick a date.";return}
+    var c=cfg(), r=$("round").value, id=curA, a=id?arr(id):[];
+    if(!id||a.length!==total()) return;
+    var score=0, xs=0, ends=[];
+    a.forEach(function(tk,i){score+=pts(tk,c);if(tk==="X")xs++;var e=Math.floor(i/c.per);(ends[e]=ends[e]||[]).push(tk)});
+    sessions.push({id:Date.now(),date:date,round:r,archerId:id,archer:aname(id),score:score,arrows:a.length,xs:xs,ends:ends});
+    saved[id]=true; selIdx=-1;
+    save(); $("serr").textContent=""; render();
+    var next=sel.filter(function(x){return !saved[x]})[0];
+    if(next){curA=next; renderCard();}
+    else{active=false; sel=[]; curA=null; saved={}; arrowsBy={}; $("open").textContent="New scoring card"; closeCard();}
+  });
+
+  /* ---------- manual entry ---------- */
+  $("madd").addEventListener("click",function(){
+    var date=$("mdate").value, score=parseInt($("mscore").value,10), n=parseInt($("marrows").value,10), err=$("merr");
+    if(!date){err.textContent="Pick a date.";return}
+    if(isNaN(score)||score<0){err.textContent="Enter the total score for the session.";return}
+    if(isNaN(n)||n<1){err.textContent="Enter how many arrows were shot.";return}
+    err.textContent="";
+    var id=$("marcher").value;
+    sessions.push({id:Date.now(),date:date,round:"manual",archerId:id,archer:aname(id),score:score,arrows:n,xs:0});
+    save(); $("mscore").value=""; render();
+  });
+
+  /* ---------- edit a saved round ---------- */
+  var editR=null, eArr=[], eSel=-1;
+  function renderEdit(){
+    var c=ROUNDS[editR.round], t=c.per*c.ends, run=0, xs=0, h="", rows=Math.max(1,Math.ceil(eArr.length/c.per));
+    if(eSel>=eArr.length) eSel=-1;
+    for(var e=0;e<rows;e++){
+      var et=0, slots="";
+      for(var k=0;k<c.per;k++){
+        var ix=e*c.per+k, tk=eArr[ix];
+        if(tk===undefined){slots+='<span class="slot"></span>';}
+        else{et+=pts(tk,c);if(tk==="X")xs++;slots+='<button type="button" class="slot f '+cls(c.vals.indexOf(tk),c)+(eSel===ix?' sel':'')+'" data-i="'+ix+'" aria-label="End '+(e+1)+', arrow '+(k+1)+': '+tk+'. Tap to change or remove">'+tk+'</button>';}
+      }
+      run+=et;
+      h+='<div class="end"><span class="lbl">End '+(e+1)+'</span>'+slots+'<span class="tot">'+et+'</span></div>';
+    }
+    $("evends").innerHTML=h;
+    $("evrun").textContent=run;
+    $("evsub").textContent="of "+(t*c.max)+" · "+xs+" X · "+eArr.length+"/"+t+" arrows";
+    var can=eSel>=0||eArr.length<t;
+    Array.prototype.forEach.call($("evpad").children,function(b){b.disabled=!can});
+    $("evrmv").disabled=eSel<0; $("evsave").disabled=!eArr.length;
+    $("evhint").textContent=eSel>=0?"Arrow "+(eSel+1)+" selected: tap a value to change it, or remove it":"Tap an arrow to change or remove it";
+  }
+  function openEdit(id){
+    var r=sessions.filter(function(s){return s.id===id})[0];
+    if(!r||!r.ends||!ROUNDS[r.round]) return;
+    editR=r; eArr=[].concat.apply([],r.ends); eSel=-1;
+    var c=ROUNDS[r.round], ph="";
+    c.vals.forEach(function(v,i){ph+='<button type="button" class="'+cls(i,c)+'" data-v="'+v+'" aria-label="'+(v==="X"?"X, inner ring":v==="M"?"Miss":v+" points")+'">'+v+'</button>'});
+    $("evpad").innerHTML=ph;
+    $("evpad").style.setProperty("--cols",c.vals.length>7?6:7);
+    $("evinfo").textContent=sname(r)+" · "+c.name+" · "+parse(r.date).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
+    renderEdit(); $("ev").hidden=false;
+  }
+  function closeEdit(){$("ev").hidden=true; editR=null}
+  $("evpad").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b||!editR) return;
+    var c=ROUNDS[editR.round];
+    if(eSel>=0&&eSel<eArr.length){eArr[eSel]=b.getAttribute("data-v");eSel=-1;}
+    else if(eArr.length<c.per*c.ends) eArr.push(b.getAttribute("data-v"));
+    renderEdit();
+  });
+  $("evends").addEventListener("click",function(e){
+    var b=e.target.closest("button.slot"); if(!b) return;
+    var i=+b.getAttribute("data-i"); eSel=eSel===i?-1:i; renderEdit();
+  });
+  $("evrmv").addEventListener("click",function(){ if(eSel<0) return; eArr.splice(eSel,1); eSel=-1; renderEdit(); });
+  $("evclose").addEventListener("click",closeEdit);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("ev").hidden) closeEdit()});
+  $("evsave").addEventListener("click",function(){
+    if(!editR||!eArr.length) return;
+    var c=ROUNDS[editR.round], score=0, xs=0, ends=[];
+    eArr.forEach(function(tk,i){score+=pts(tk,c);if(tk==="X")xs++;var e=Math.floor(i/c.per);(ends[e]=ends[e]||[]).push(tk)});
+    editR.score=score; editR.xs=xs; editR.arrows=eArr.length; editR.ends=ends;
+    save(); closeEdit(); render();
+  });
+
+  /* ---------- stats & history ---------- */
+  function stats(filter){
+    var fa=$("fa").value, fr=$("fr").value;
+    var rows=sessions.filter(function(r){
+      return (fa==="all"||(r.archerId||"a0")===fa)&&(fr==="all"||(r.round||"manual")===fr)&&filter(r);
+    }), n=rows.length, sc=0, ar=0;
+    rows.forEach(function(r){sc+=r.score;ar+=r.arrows});
+    return {n:n, avg:n?sc/n:null, perArrow:ar?sc/ar:null};
+  }
+  function fill(p,s){
+    $(p+"-avg").textContent = s.avg===null ? "–" : s.avg.toFixed(1);
+    $(p+"-sub").textContent = s.n ? s.perArrow.toFixed(2)+" per arrow · "+s.n+(s.n===1?" session":" sessions") : "No sessions";
+  }
+  function label(r){return r.round&&ROUNDS[r.round]?ROUNDS[r.round].name:"Typed total"}
+  function render(){
+    var now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    var dow=(today.getDay()+6)%7, ws=new Date(today); ws.setDate(today.getDate()-dow);
+    var we=new Date(ws); we.setDate(ws.getDate()+7);
+    fill("w",stats(function(r){var d=parse(r.date);return d>=ws&&d<we}));
+    fill("m",stats(function(r){var d=parse(r.date);return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()}));
+    fill("y",stats(function(r){return parse(r.date).getFullYear()===now.getFullYear()}));
+    var list=$("list"), fa=$("fa").value;
+    var rows=sessions.filter(function(r){return fa==="all"||(r.archerId||"a0")===fa});
+    if(!rows.length){list.innerHTML='<div class="empty">No sessions yet. Open a scoring card to start your history.</div>';return}
+    var sorted=rows.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
+    var h='<table><thead><tr><th>Date</th><th>Archer</th><th>Round</th><th class="n">Score</th><th class="n">X</th><th class="n">Per arrow</th><th></th></tr></thead><tbody>';
+    sorted.forEach(function(r){
+      h+='<tr'+(r.ends&&r.round&&ROUNDS[r.round]?' class="click" data-id="'+r.id+'"':'')+'><td>'+parse(r.date).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"})+'</td><td>'+esc(sname(r))+'</td><td>'+label(r)+
+        '</td><td class="n">'+r.score+'</td><td class="n">'+(r.round&&ROUNDS[r.round]?r.xs:"–")+'</td><td class="n">'+(r.score/r.arrows).toFixed(2)+
+        '</td><td class="n">'+(r.ends&&r.round&&ROUNDS[r.round]?'<button class="ghost ed" data-id="'+r.id+'" type="button" style="padding:6px 10px;margin-right:6px">Edit</button>':'')+'<button class="del" data-id="'+r.id+'" type="button" aria-label="Delete session">Delete</button></td></tr>';
+    });
+    list.innerHTML=h+'</tbody></table>';
+  }
+  $("fa").addEventListener("change",render); $("fr").addEventListener("change",render);
+  $("list").addEventListener("click",function(e){
+    var ed=e.target.closest(".ed"); if(ed){openEdit(+ed.getAttribute("data-id"));return}
+    var b=e.target.closest(".del");
+    if(!b){var tr=e.target.closest("tr.click"); if(tr) openEdit(+tr.getAttribute("data-id")); return;}
+    var id=+b.getAttribute("data-id");
+    sessions=sessions.filter(function(r){return r.id!==id}); save(); render();
+  });
+  renderArchers(); render();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>

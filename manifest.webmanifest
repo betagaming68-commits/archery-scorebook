@@ -1,0 +1,16 @@
+{
+  "name": "Archery Scorebook",
+  "short_name": "Archery",
+  "description": "Score NFAA 300 and Vegas 300 rounds for one or more archers and track your averages.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e9eee6",
+  "theme_color": "#1d2a22",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
